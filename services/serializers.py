@@ -30,6 +30,11 @@ class ServiceSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'created_at', 'updated_at']
 
     def validate(self, data):
+        price_ksh = data.get('price_ksh')
+
+        if price_ksh is not None and price_ksh <= 0:
+            raise serializers.ValidationError("Price cannot be zero or negative")
+        
         if self.instance is not None:
             duration_min = data.get('duration_min', self.instance.duration_min)
             duration_max = data.get('duration_max', self.instance.duration_max)

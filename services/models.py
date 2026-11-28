@@ -45,8 +45,19 @@ class Service(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(price_ksh__gt=0),
+                name='positive_service_price'
+            )
+        ]
+
     def clean(self):
         super().clean()
+        if self.price_ksh is not None and self.price_ksh <= 0:
+            raise ValidationError("Price cannot be zero or negative")
+                
         if self.duration_min is not None and self.duration_max is not None:
             if self.duration_min > self.duration_max:
                 raise ValidationError("Minimum duration cannot be greater than maximum duration.")
