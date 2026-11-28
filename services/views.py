@@ -9,6 +9,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from accounts.models import ProviderProfile
 from services.models import Category, Service
 from services.serializers import CategorySerializer, PublicServiceSerializer, ServiceSerializer
+from .pagination import ServicePagination
 
 # Create your views here.
 @api_view(['POST'])
@@ -223,8 +224,11 @@ class PublicServiceView(APIView):
 
         services = services.order_by(*ordering)
 
-        serializer = PublicServiceSerializer(services, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        paginator = ServicePagination()
+        page = paginator.paginate_queryset(services, request)
+
+        serializer = PublicServiceSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
 
 
 class PublicServiceDetailView(APIView):
