@@ -29,6 +29,12 @@ class ServiceSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
 
+    def validate_service_image(self, value):
+        if value.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError("Image size should not exceed 5MB.")
+
+        return value
+
     def validate(self, data):
         price_ksh = data.get('price_ksh')
 
