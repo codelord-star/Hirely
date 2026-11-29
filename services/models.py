@@ -6,7 +6,7 @@ from accounts.models import ProviderProfile
 # Create your models here.
 class Category(models.Model):
     category_name = models.CharField(max_length=100, unique=True)
-    description = models.TextField(blank=True, null=True)
+    description = models.TextField(blank=True)
 
     def __str__(self):
         return self.category_name

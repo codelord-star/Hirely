@@ -39,7 +39,7 @@ class ServiceSerializer(serializers.ModelSerializer):
         price_ksh = data.get('price_ksh')
 
         if price_ksh is not None and price_ksh <= 0:
-            raise serializers.ValidationError("Price cannot be zero or negative")
+            raise serializers.ValidationError("Price cannot be zero or negative.")
         
         if self.instance is not None:
             duration_min = data.get('duration_min', self.instance.duration_min)
