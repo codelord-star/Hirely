@@ -28,7 +28,7 @@ class Service(models.Model):
         # ("Subscription", "Subscription"),
     ]
 
-    pricing_type = models.CharField(max_length=50, choices=PRICING_TYPE_CHOICES)
+    pricing_type = models.CharField(max_length=20, choices=PRICING_TYPE_CHOICES)
     service_image = models.ImageField(upload_to='service_images/', blank=True, null=True)
     duration_min = models.PositiveIntegerField(blank=True, null=True)
     duration_max = models.PositiveIntegerField(blank=True, null=True)
