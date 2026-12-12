@@ -63,13 +63,16 @@ class BookingSerializer(serializers.ModelSerializer):
 
 
 class BookingProposalSerializer(serializers.ModelSerializer):
+    proposed_date = serializers.DateField(required=False, allow_null=True)
+    proposed_time = serializers.TimeField(required=False, allow_null=True)
+
     class Meta:
         model = Booking
         fields = [
             'proposed_date',
             'proposed_time'
         ]
-
+    # requires the provider set both date and time during proposal
     def validate(self, attrs):
         today = timezone.localdate()
         now = timezone.localtime().time()
