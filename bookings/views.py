@@ -111,7 +111,7 @@ class AcceptBookingView(APIView):
 
         if booking.status != Booking.Status.PENDING:
             return Response(
-                {"error" : "This booking is not PENDING."},
+                {"error" : "Only pending bookings can be accepted."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -125,3 +125,93 @@ class AcceptBookingView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+
+class RejectBookingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        if not hasattr(request.user, 'provider_profile'):
+            return Response(
+                {"error" : "You do not have a provider profile."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        booking = get_object_or_404(Booking, pk=pk)
+
+        is_provider = booking.service.provider == request.user.provider_profile
+
+        if not is_provider:
+            return Response(
+                {"error" : "You cannot reject this booking."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if booking.status != Booking.Status.PENDING:
+            return Response(
+                {"error" : "Only pending bookings can be rejected."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        rejection_reason = (
+            request.data.get('rejection_reason')
+            or 'Reason was not provided.'
+        )
+
+        booking.status = Booking.Status.REJECTED
+        booking.rejection_reason = rejection_reason
+
+        booking.save(update_fields=['status', 'rejection_reason'])
+        return Response(
+            {
+                "message" : "Booking rejected successfully.",
+                "booking" : BookingSerializer(booking).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class RequestRescheduleBookingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        if not hasattr(request.user, 'provider_profile'):
+            return Response(
+                {"error" : "You do not have a provider profile."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        booking = get_object_or_404(Booking, pk=pk)
+
+        is_provider = booking.service.provider == request.user.provider_profile
+
+        if not is_provider:
+            return Response(
+                {"error" : "You cannot request to reschedule this booking."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if (booking.status != Booking.Status.PENDING) and (booking.status != Booking.Status.ACCEPTED):
+            return Response(
+                {"error" : "Only pending or accepted bookings can be rescheduled."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        proposed_date = request.data.get('proposed_date')
+        proposed_time = request.data.get('proposed_time')
+
+        booking.proposed_date = proposed_date
+        booking.proposed_time = proposed_time
+        booking.status = Booking.Status.RESCHEDULE_REQUESTED
+
+        booking.save(update_fields=['proposed_date', 'proposed_time', 'status'])
+        return Response(
+            {
+                "message" : "Booking reschedule requested successfully.",
+                "booking" : BookingSerializer(booking).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+
