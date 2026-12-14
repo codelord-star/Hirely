@@ -20,7 +20,7 @@ class Booking(models.Model):
 
     location_type = models.CharField(max_length=20, choices=SERVICE_LOCATION_TYPE.choices)
     service_location = models.CharField(max_length=100)
-    customer_instructions = models.TextField(blank=True)
+    customer_instructions = models.TextField(blank=True, default="")
 
     class Status(models.TextChoices):
         PENDING = "PENDING", "Pending"
@@ -32,8 +32,9 @@ class Booking(models.Model):
         COMPLETED = "COMPLETED", "Completed"
 
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
-    customer_cancellation_reason = models.TextField(blank=True)
-    provider_cancellation_reason = models.TextField(blank=True)
+    customer_cancellation_reason = models.TextField(blank=True, default="")
+    provider_cancellation_reason = models.TextField(blank=True, default="")
+    rejection_reason = models.TextField(blank=True, default="")
     booked_price = models.DecimalField(max_digits=10, decimal_places=2)
     booked_pricing_type = models.CharField(max_length=20, choices=Services.PRICING_TYPE_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
