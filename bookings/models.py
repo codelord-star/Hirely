@@ -14,6 +14,12 @@ class Booking(models.Model):
     proposed_date = models.DateField(blank=True, null=True)
     proposed_time = models.TimeField(blank=True, null=True)
 
+    class PROPOSED_BY(models.TextChoices):
+        CUSTOMER = "CUSTOMER", "Customer"
+        PROVIDER = "PROVIDER", "Provider"
+
+    proposed_by = models.CharField(max_length=20, choices=PROPOSED_BY.choices, blank=True, null=True)
+
     class SERVICE_LOCATION_TYPE(models.TextChoices):
         CUSTOMER_LOCATION = "CUSTOMER_LOCATION", "Customer Location"
         PROVIDER_LOCATION = "PROVIDER_LOCATION", "Provider Location"
