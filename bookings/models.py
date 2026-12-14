@@ -14,24 +14,24 @@ class Booking(models.Model):
     proposed_date = models.DateField(blank=True, null=True)
     proposed_time = models.TimeField(blank=True, null=True)
 
-    SERVICE_LOCATION_TYPE = [
-        ("CUSTOMER_LOCATION", "CUSTOMER LOCATION"),
-        ("PROVIDER_LOCATION", "PROVIDER LOCATION")
-    ]
-    location_type = models.CharField(max_length=20, choices=SERVICE_LOCATION_TYPE)
+    class SERVICE_LOCATION_TYPE(models.TextChoices):
+        CUSTOMER_LOCATION = "CUSTOMER_LOCATION", "Customer Location"
+        PROVIDER_LOCATION = "PROVIDER_LOCATION", "Provider Location"
+
+    location_type = models.CharField(max_length=20, choices=SERVICE_LOCATION_TYPE.choices)
     service_location = models.CharField(max_length=100)
     customer_instructions = models.TextField(blank=True)
 
-    STATUS_CHOICES = [
-        ("PENDING", "PENDING"),
-        ("ACCEPTED", "ACCEPTED"),
-        ("REJECTED", "REJECTED"),
-        ("RESCHEDULE_REQUESTED", "RESCHEDULE_REQUESTED"),
-        ("CANCEL_REQUESTED", "CANCEL_REQUESTED"),
-        ("CANCELLED", "CANCELLED"),
-        ("COMPLETED", "COMPLETED")
-    ]
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PENDING")
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        ACCEPTED = "ACCEPTED", "Accepted"
+        REJECTED = "REJECTED", "Rejected"
+        RESCHEDULE_REQUESTED = "RESCHEDULE_REQUESTED", "Reschedule Requested"
+        CANCEL_REQUESTED = "CANCEL_REQUESTED", "Cancel Requested"
+        CANCELLED = "CANCELLED", "Cancelled"
+        COMPLETED = "COMPLETED", "Completed"
+
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     customer_cancellation_reason = models.TextField(blank=True)
     provider_cancellation_reason = models.TextField(blank=True)
     booked_price = models.DecimalField(max_digits=10, decimal_places=2)
