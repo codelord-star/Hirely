@@ -4,10 +4,13 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from rest_framework import serializers
+
+from django.utils import timezone
 
 from .models import Booking
 
-from .serializers import BookingSerializer
+from .serializers import BookingProposalSerializer, BookingSerializer
 
 # Create your views here.
 class BookingListCreateView(APIView):
@@ -191,20 +194,24 @@ class RequestRescheduleBookingView(APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        if (booking.status != Booking.Status.PENDING) and (booking.status != Booking.Status.ACCEPTED):
+        if booking.status not in [Booking.Status.PENDING, Booking.Status.ACCEPTED]:
             return Response(
                 {"error" : "Only pending or accepted bookings can be rescheduled."},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        
+        proposal_serializer = BookingProposalSerializer(data=request.data)
+        proposal_serializer.is_valid(raise_exception=True)
 
-        proposed_date = request.data.get('proposed_date')
-        proposed_time = request.data.get('proposed_time')
+        proposed_date = proposal_serializer.validated_data['proposed_date']
+        proposed_time = proposal_serializer.validated_data['proposed_time']
 
         booking.proposed_date = proposed_date
         booking.proposed_time = proposed_time
+        booking.proposed_by = Booking.PROPOSED_BY.PROVIDER
         booking.status = Booking.Status.RESCHEDULE_REQUESTED
 
-        booking.save(update_fields=['proposed_date', 'proposed_time', 'status'])
+        booking.save(update_fields=['proposed_date', 'proposed_time', 'proposed_by', 'status'])
         return Response(
             {
                 "message" : "Booking reschedule requested successfully.",
@@ -212,6 +219,58 @@ class RequestRescheduleBookingView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+
+class AcceptRescheduleBookingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        if not hasattr(request.user, 'customer_profile'):
+            return Response(
+                {"error" : "You do not have a customer profile."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        booking = get_object_or_404(Booking, pk=pk)
+
+        is_customer = booking.customer == request.user.customer_profile
+
+        if not is_customer:
+            return Response(
+                {"error" : "You are not the owner of this booking."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if booking.status != Booking.Status.RESCHEDULE_REQUESTED:
+            return Response(
+                {"error" : "You can only accept bookings that have been requested for rescheduling."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if booking.proposed_by != Booking.PROPOSED_BY.PROVIDER:
+            return Response(
+                {"error" : "You cannot accept your own counterproposal."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        booking.booking_date = booking.proposed_date
+        booking.booking_time = booking.proposed_time
+
+        booking.proposed_date = None
+        booking.proposed_time = None
+        booking.proposed_by = None
+        booking.status = Booking.Status.ACCEPTED
+
+        booking.save(update_fields=['booking_date', 'booking_time', 'proposed_date', 'proposed_time', 'proposed_by', 'status'])
+        return Response(
+            {
+                "message" : "Booking reschedule accepted successfully.",
+                "booking" : BookingSerializer(booking).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
 
 
 
