@@ -13,6 +13,8 @@ class BookingSerializer(serializers.ModelSerializer):
             'status',
             'proposed_date',
             'proposed_time',
+            'proposed_by',
+            'rejection_reason',
             'customer_cancellation_reason',
             'provider_cancellation_reason',
             'booked_price',
@@ -63,8 +65,8 @@ class BookingSerializer(serializers.ModelSerializer):
 
 
 class BookingProposalSerializer(serializers.ModelSerializer):
-    proposed_date = serializers.DateField(required=False, allow_null=True)
-    proposed_time = serializers.TimeField(required=False, allow_null=True)
+    proposed_date = serializers.DateField()
+    proposed_time = serializers.TimeField()
 
     class Meta:
         model = Booking
