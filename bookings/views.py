@@ -238,13 +238,13 @@ class AcceptRescheduleBookingView(APIView):
         if not is_customer:
             return Response(
                 {"error" : "You are not the owner of this booking."},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_403_FORBIDDEN
             )
 
         if booking.status != Booking.Status.RESCHEDULE_REQUESTED:
             return Response(
                 {"error" : "You can only accept bookings that have been requested for rescheduling."},
-                status=status.HTTP_403_FORBIDDEN
+                status=status.HTTP_400_BAD_REQUEST
             )
 
         if booking.proposed_by != Booking.PROPOSED_BY.PROVIDER:
@@ -271,6 +271,56 @@ class AcceptRescheduleBookingView(APIView):
         )
 
 
+class CustomerCounterProposalView(APIView):
+    permission_classes = [IsAuthenticated]
 
+    def post(self, request, pk):
+        if not hasattr(request.user, 'customer_profile'):
+            return Response(
+                {"error" : "You do not have a customer profile."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        booking = get_object_or_404(Booking, pk=pk)
+
+        is_customer = booking.customer == request.user.customer_profile
+
+        if not is_customer:
+            return Response(
+                {"error" : "You are not the owner of this booking."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if booking.status != Booking.Status.RESCHEDULE_REQUESTED:
+            return Response(
+                {"error" : "You can only counter propose bookings that have been requested for rescheduling."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if booking.proposed_by != Booking.PROPOSED_BY.PROVIDER:
+            return Response(
+                {"error" : "You cannot counter propose your own proposal."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        proposal_serializer = BookingProposalSerializer(data=request.data)
+        proposal_serializer.is_valid(raise_exception=True)
+        
+        proposed_date = proposal_serializer.validated_data['proposed_date']
+        proposed_time = proposal_serializer.validated_data['proposed_time']
+        
+        booking.proposed_date = proposed_date
+        booking.proposed_time = proposed_time
+        booking.proposed_by = Booking.PROPOSED_BY.CUSTOMER
+        booking.status = Booking.Status.PENDING
+
+        booking.save(update_fields=['proposed_date', 'proposed_time', 'proposed_by', 'status'])
+        return Response(
+            {
+                "message" : "Booking counter proposal created successfully.",
+                "booking" : BookingSerializer(booking).data
+            },
+            status=status.HTTP_200_OK
+        )
 
 
